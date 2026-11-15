@@ -30,9 +30,21 @@ The three committed demonstration tables and their official UCI sources, license
 
 The default research grid uses five fixed split seeds; 0%, 5%, 15%, and 30% corruption; random and feature-dependent missingness plus numeric extremes; four cleaning strategies; and three models. Each dataset produces 720 metric rows. For a short installation check, add `--quick`; its output is a smoke test, not the full paper benchmark. The runner also accepts `--seeds`, `--mechanisms`, `--levels`, `--strategies`, and `--models` for separate batches. Keep each batch in a distinct CSV. A JSON manifest beside each CSV records the dataset hash and configuration.
 
+## Project backend: classification and validation-based selection
+
+The submitted study above remains a regression experiment. The project backend now also supports explicit multiclass classification. For the red-wine ratings, run a short classification check with all six observed classes:
+
+```powershell
+.\.venv\Scripts\python.exe experiments\run_study.py data\winequality-red.csv --target quality --task classification --ordinal --quick --output results\wine_classification.csv
+```
+
+Classification records contain accuracy, balanced accuracy, macro/weighted F1, class support, and a confusion matrix. The optional `validated` strategy selects median/mode, IQR, or KNN using three grouped folds within the outer training partition; the untouched outer test rows are used only for reporting. For example, add `--strategies median validated` to the command above. Numeric-coded categories can be passed with `--categorical X6 X8` for the energy task. The interactive UI has not yet been updated for classification. The backend contract and interactive upload limits are described in [docs/BACKEND_CONTRACT.md](docs/BACKEND_CONTRACT.md).
+
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
 ```
+
+For ordered numeric ratings, `--ordinal` adds a supplementary class-distance MAE. It measures how many rating points the classification misses by; it does not turn the classification run into regression.
 
 ## Experimental boundary
 
@@ -42,6 +54,6 @@ The `median` arm is the uncorrupted reference at 0% and the minimal model-requir
 
 ## Scope and limitations
 
-The research runner currently handles **numeric regression targets**. The quality profile accepts mixed CSV feature types. Missingness and numeric extremes are controlled synthetic interventions, so their conclusions do not automatically transfer to naturally erroneous data. Potential outliers may be valid, and exact duplicate rows may represent legitimate observations. The three datasets have different target scales; interpret RMSE within each dataset and use paired differences for comparisons. The study does not claim a generally optimal cleaning algorithm.
+The submitted research grid uses **numeric regression targets**; the new project backend also accepts explicit classification targets. The quality profile accepts mixed CSV feature types. Missingness and numeric extremes are controlled synthetic interventions, so their conclusions do not automatically transfer to naturally erroneous data. Potential outliers may be valid, and exact duplicate rows may represent legitimate observations. The three regression datasets have different target scales; interpret RMSE within each dataset and use paired differences for comparisons. The study does not claim a generally optimal cleaning algorithm.
 
 The [paper workspace](paper/README.md) contains the 10-page IEEE manuscript, its BibTeX library, measured results, and vector figures. The complete three-dataset study has run: 720 fitted arms per dataset, 2,160 total. The frozen training-guided policy has lower RMSE than fixed median/mode in 31 of 81 positive-corruption condition means, ties in 36, and has higher RMSE in 14. Interpret this as a bounded empirical result, not a universal benefit. Optional duplicate-removal and text-normalization arms are available in the app for exploration but are not included in the four-arm paper benchmark.

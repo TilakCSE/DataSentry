@@ -1,12 +1,14 @@
 """Focused checks for reproducibility, pairing, and leakage boundaries."""
 
 import unittest
+import json
 
 import numpy as np
 import pandas as pd
 
 from datasentry.corruption import corrupt_training_features
 from datasentry.experiment import (ExperimentConfig, make_group_split,
+                                  make_group_stratified_split,
                                   normalize_feature_missing, normalize_categorical_values,
                                   deduplicate_training_rows, run_experiment)
 from datasentry.preprocessing import (CategoricalModeImputer, IQRClipper,
@@ -129,6 +131,50 @@ class ExperimentEngineTests(unittest.TestCase):
         self.assertTrue(result.groupby("level").mask_sha256.nunique().eq(1).all())
         self.assertEqual(result.loc[result.level.eq(0), "affected_cells"].iloc[0], 0)
         self.assertTrue(np.isfinite(result.rmse).all())
+
+    def test_multiclass_comparison_keeps_groups_and_reports_class_metrics(self):
+        frame = pd.DataFrame({
+            "measurement": np.arange(90, dtype=float),
+            "code": np.tile([1, 2, 3], 30),
+            "rating": np.tile(["low", "middle", "high"], 30),
+        })
+        train, test = make_group_stratified_split(
+            frame[["measurement", "code"]], frame.rating, 11, 0.2)
+        self.assertEqual(set(frame.rating.iloc[train]), set(frame.rating))
+        self.assertEqual(set(frame.rating.iloc[test]), set(frame.rating))
+        config = ExperimentConfig(task="classification", seeds=(11,), levels=(0.0,),
+                                  mechanisms=("mcar",), strategies=("median", "validated"),
+                                  models=("logistic",), categorical_columns=("code",))
+        result = run_experiment(frame, "rating", config)
+        self.assertEqual(len(result), 2)
+        self.assertEqual(result.split_sha256.nunique(), 1)
+        self.assertEqual(result.mask_sha256.nunique(), 1)
+        self.assertTrue(result.macro_f1.between(0, 1).all())
+        self.assertTrue(result.balanced_accuracy.between(0, 1).all())
+        self.assertIn(result.loc[result.strategy.eq("validated"), "selected_strategy"].iloc[0],
+                      {"median", "iqr", "knn"})
+        self.assertTrue(np.isfinite(result.loc[result.strategy.eq("validated"), "validation_score"]).all())
+        self.assertEqual(sum(map(sum, json.loads(result.confusion_matrix.iloc[0]))),
+                         int(result.test_rows.iloc[0]))
+
+    def test_classification_rejects_missing_labels_and_wrong_model_family(self):
+        frame = self.frame.rename(columns={"target": "rating"})
+        frame.loc[0, "rating"] = np.nan
+        with self.assertRaisesRegex(ValueError, "missing"):
+            run_experiment(frame, "rating", ExperimentConfig(task="classification"))
+        frame.loc[0, "rating"] = 1.0
+        with self.assertRaisesRegex(ValueError, "Unsupported model"):
+            run_experiment(frame, "rating", ExperimentConfig(task="classification", models=("ridge",)))
+
+    def test_ordered_numeric_classes_report_distance_without_regression_metrics(self):
+        frame = pd.DataFrame({"x": np.arange(60, dtype=float),
+                              "rating": np.tile([3, 4, 5], 20)})
+        config = ExperimentConfig(task="classification", ordinal_target=True,
+                                  seeds=(11,), levels=(0.0,), mechanisms=("mcar",),
+                                  strategies=("median",), models=("dummy",))
+        result = run_experiment(frame, "rating", config)
+        self.assertGreaterEqual(float(result.ordinal_mae.iloc[0]), 0)
+        self.assertNotIn("rmse", result.columns)
 
 
 if __name__ == "__main__":
