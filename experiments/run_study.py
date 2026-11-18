@@ -8,7 +8,9 @@ import json
 from pathlib import Path
 import sys
 
+import numpy as np
 import pandas as pd
+import sklearn
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from datasentry.experiment import ExperimentConfig, run_experiment  # noqa: E402
@@ -59,6 +61,8 @@ def main() -> None:
         "config": vars(config),
         "result_rows": len(result),
         "pandas": pd.__version__,
+        "numpy": np.__version__,
+        "scikit_learn": sklearn.__version__,
     }
     args.output.with_suffix(".json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     print(json.dumps({"result_rows": len(result), "output": str(args.output)}, indent=2))

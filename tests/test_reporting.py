@@ -36,6 +36,21 @@ class ReportingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "baseline"):
             summarize_results(rows)
 
+    def test_mismatched_split_or_mask_hash_is_rejected(self):
+        base = {"task": "regression", "seed": 11, "mechanism": "mcar",
+                "level": 0.1, "model": "ridge"}
+        for hash_column in ("split_sha256", "mask_sha256"):
+            rows = pd.DataFrame([
+                {**base, "strategy": "median", "rmse": 4.0,
+                 "split_sha256": "same", "mask_sha256": "same"},
+                {**base, "strategy": "knn", "rmse": 3.0,
+                 "split_sha256": "same", "mask_sha256": "same"},
+            ])
+            rows.loc[1, hash_column] = "different"
+            with self.subTest(hash_column=hash_column):
+                with self.assertRaisesRegex(ValueError, hash_column):
+                    summarize_results(rows)
+
 
 if __name__ == "__main__":
     unittest.main()

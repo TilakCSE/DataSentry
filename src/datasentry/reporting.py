@@ -25,6 +25,9 @@ def summarize_results(results: pd.DataFrame) -> tuple[pd.DataFrame, str]:
         raise ValueError(f"Missing result columns: {sorted(required - set(results.columns))}")
     if results[keys + ["strategy"]].duplicated().any():
         raise ValueError("A paired condition contains duplicate strategy rows")
+    for hash_column in ("split_sha256", "mask_sha256"):
+        if hash_column in results and results.groupby(keys)[hash_column].nunique(dropna=False).ne(1).any():
+            raise ValueError(f"Paired strategies have different {hash_column} values")
     baseline = results.loc[results.strategy.eq("median"), keys + [metric]].rename(
         columns={metric: "median_primary_score"})
     if baseline.empty:

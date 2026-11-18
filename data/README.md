@@ -19,7 +19,7 @@ Source: [UCI Student Performance, dataset 320](https://archive.ics.uci.edu/datas
 
 ## Red Wine Quality
 
-Source: [UCI Wine Quality, dataset 186](https://archive.ics.uci.edu/dataset/186/wine+quality), DOI [10.24432/C56S3T](https://doi.org/10.24432/C56S3T), CC BY 4.0. The source is `winequality-red.csv` in `wine+quality.zip`; the committed copy changes only the delimiter from semicolon to comma. The 11 physicochemical measurements predict the `quality` rating. That rating is ordinal; treating it as numeric regression is a deliberate evaluation choice, and RMSE must be interpreted on its rating scale.
+Source: [UCI Wine Quality, dataset 186](https://archive.ics.uci.edu/dataset/186/wine+quality), DOI [10.24432/C56S3T](https://doi.org/10.24432/C56S3T), CC BY 4.0. The source is `winequality-red.csv` in `wine+quality.zip`; the committed copy changes only the delimiter from semicolon to comma. The 11 physicochemical measurements predict the `quality` rating. That rating is ordinal. The submitted research study used numeric regression; the final project preset treats the six observed ratings as ordered classification labels and reports class metrics plus supplementary rating-distance MAE.
 
 ## Energy Efficiency
 
@@ -27,4 +27,4 @@ Source: [UCI Energy Efficiency, dataset 242](https://archive.ics.uci.edu/dataset
 
 ## Evaluation cautions
 
-All three datasets are used as distinct regression tasks with the same corruption and model protocol. Results must be reported separately because target scales and domains differ. Any combined comparison should use paired within-dataset differences or standardized changes, not average raw RMSE across targets. The UCI licenses allow redistribution with attribution. Source checksums above refer to the original UCI files; the repository's normalized CSVs are derived copies.
+The submitted study used three distinct regression tasks. The final project uses classification for wine and regression for student grades and heating load. Results must be reported separately because task metrics, target scales, and domains differ. Do not average classification macro F1 with regression RMSE. The UCI licenses allow redistribution with attribution. Source checksums above refer to the original UCI files; the repository's normalized CSVs are derived copies.

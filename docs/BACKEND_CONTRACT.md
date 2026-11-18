@@ -61,6 +61,7 @@ rejected.
 2. A wine classification run succeeds with all six observed rating classes.
 3. Existing student and energy regression runs and tests remain valid.
 4. Invalid targets, unsupported model/task pairs, impossible splits, and
-   leakage-prone feature roles produce clear errors.
+   invalid feature-role overrides produce clear errors. Users still need to
+   exclude domain-specific target proxies themselves.
 5. Recommendation uses training-only validation; outer held-out scores are
    reported without being used for selection.

@@ -1,0 +1,52 @@
+{
+  "input_sha256": "4d2910e327135ca43c14362bb396da15a5eaf0b99e6e84b3f13d9c6a2f01acb8",
+  "input_rows": 649,
+  "target": "G3",
+  "task": "regression",
+  "config": {
+    "seeds": [
+      11,
+      23,
+      37,
+      53,
+      71
+    ],
+    "levels": [
+      0.0,
+      0.05,
+      0.15,
+      0.3
+    ],
+    "mechanisms": [
+      "mcar",
+      "mar",
+      "extreme"
+    ],
+    "strategies": [
+      "median",
+      "knn",
+      "iqr",
+      "adaptive"
+    ],
+    "models": [
+      "ridge",
+      "forest",
+      "mlp"
+    ],
+    "task": "regression",
+    "ordinal_target": false,
+    "test_size": 0.2,
+    "drop_columns": [
+      "G1",
+      "G2",
+      "absences"
+    ],
+    "categorical_columns": [],
+    "forest_estimators": 100,
+    "mlp_max_iter": 250
+  },
+  "result_rows": 720,
+  "pandas": "3.1.0",
+  "numpy": "2.5.4",
+  "scikit_learn": "1.9.1"
+}

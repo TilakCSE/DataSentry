@@ -12,11 +12,13 @@ import json
 import re
 import time
 import unicodedata
+import warnings
 
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from sklearn.dummy import DummyClassifier, DummyRegressor
+from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.metrics import (accuracy_score, balanced_accuracy_score, confusion_matrix,
                              f1_score, mean_absolute_error, mean_squared_error, r2_score)
@@ -86,6 +88,8 @@ def _validate(frame: pd.DataFrame, target: str, config: ExperimentConfig) -> Non
         numeric_target = pd.to_numeric(frame[target], errors="coerce")
         if numeric_target.isna().any() or not np.isfinite(numeric_target.to_numpy(dtype=float)).all():
             raise ValueError("Regression target must contain finite numeric values only")
+        if numeric_target.nunique() < 2:
+            raise ValueError("Regression target must contain at least two distinct values")
     else:
         labels = frame[target]
         if labels.isna().any() or labels.map(lambda value: isinstance(value, str) and not value.strip()).any():
@@ -209,8 +213,10 @@ def _estimator(model: str, seed: int, config: ExperimentConfig):
         if model == "forest":
             return RandomForestClassifier(n_estimators=config.forest_estimators,
                                           min_samples_leaf=3, random_state=seed, n_jobs=1)
+        # The internal early-stopping split can lose rare classes or fail on
+        # small uploads. Outer held-out evaluation remains independent.
         return MLPClassifier(hidden_layer_sizes=(32,), max_iter=config.mlp_max_iter,
-                             early_stopping=True, random_state=seed)
+                             early_stopping=False, random_state=seed)
     if model == "dummy":
         return DummyRegressor(strategy="median")
     if model == "ridge":
@@ -330,7 +336,13 @@ def run_experiment(frame: pd.DataFrame, target: str,
                             ("preprocess", build_preprocessor(train_features, recipe)),
                             ("model", _estimator(model, seed, config)),
                         ])
-                        pipeline.fit(train_features, train_target)
+                        with warnings.catch_warnings(record=True) as fit_warnings:
+                            warnings.simplefilter("always", ConvergenceWarning)
+                            pipeline.fit(train_features, train_target)
+                        for warning in fit_warnings:
+                            if not issubclass(warning.category, ConvergenceWarning):
+                                warnings.warn_explicit(warning.message, warning.category,
+                                                       warning.filename, warning.lineno)
                         prediction = pipeline.predict(predict_features)
                         elapsed = time.perf_counter() - started
                         metrics = ({
@@ -345,6 +357,7 @@ def run_experiment(frame: pd.DataFrame, target: str,
                             "weighted_f1": float(f1_score(y_test, prediction, labels=labels,
                                                           average="weighted", zero_division=0)),
                             "class_labels": json.dumps([str(label) for label in labels]),
+                            "train_class_support": json.dumps([int((train_target == label).sum()) for label in labels]),
                             "test_class_support": json.dumps([int((y_test == label).sum()) for label in labels]),
                             "confusion_matrix": json.dumps(confusion_matrix(y_test, prediction,
                                                                             labels=labels).tolist()),
@@ -367,6 +380,8 @@ def run_experiment(frame: pd.DataFrame, target: str,
                             "model": model,
                             **metrics,
                             "runtime_seconds": float(elapsed),
+                            "convergence_warning": any(issubclass(item.category, ConvergenceWarning)
+                                                       for item in fit_warnings),
                             "affected_cells": condition.affected_cells,
                             "mask_sha256": condition.mask_sha256,
                             "split_sha256": split_sha,
