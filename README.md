@@ -4,6 +4,20 @@
 
 DataSentry is a Python and Streamlit application for checking a tabular CSV and measuring whether cleaning improves prediction. It reports missing cells, exact duplicate rows, possible numeric outliers, and conservative text-pattern variants. It compares cleaning strategies on matched train/test splits, with synthetic damage applied only to training features. The same untouched held-out rows score every strategy in a condition.
 
+## Screenshots
+
+**Dataset preview and task setup.** The student preset selects `G3` as the regression target and excludes columns unavailable for early prediction.
+
+![DataSentry student dataset preview with the G3 regression target and feature exclusions selected](docs/screenshots/data-quality.jpg)
+
+**Cleaning comparison.** The chart compares held-out macro F1 for four cleaning strategies under synthetic numeric extremes in the red wine example.
+
+![DataSentry chart of wine classification macro F1 versus the percentage of training cells changed](docs/screenshots/cleaning-comparison.jpg)
+
+**Wine classification results.** Per-class support and the confusion matrix show which ratings the classifier predicted and where it missed rare ratings.
+
+![DataSentry wine classification scores, support for six ratings, and a confusion matrix showing no predictions of rating 8](docs/screenshots/wine-classification.jpg)
+
 ## Run locally in VS Code
 
 Use Python 3.11 or newer. Open this repository in VS Code (`code .`), open its terminal, and run from the repository root:
