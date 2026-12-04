@@ -4,6 +4,12 @@
 
 DataSentry is a Python and Streamlit application for checking a tabular CSV and measuring whether cleaning improves prediction. It reports missing cells, exact duplicate rows, possible numeric outliers, and conservative text-pattern variants. It compares cleaning strategies on matched train/test splits, with synthetic damage applied only to training features. The same untouched held-out rows score every strategy in a condition.
 
+## Research paper
+
+[Read the submitted DataSentry AI research paper (PDF)](paper/DataSentry_AI_Research_Paper.pdf) · [Paper source and replication guide](paper/README.md)
+
+The paper reports wine quality as a regression experiment with RMSE. The current app treats the six wine ratings as classification labels and reports macro F1.
+
 ## Screenshots
 
 **Dataset preview and task setup.** The student preset selects `G3` as the regression target and excludes columns unavailable for early prediction.
@@ -63,7 +69,7 @@ The `validated` recipe is chosen without the outer test rows, but it can still p
 .\.venv\Scripts\python.exe experiments\run_study.py data\energy-heating.csv --target heating_load --categorical X6 X8 --quick --output results\energy_project.csv
 ```
 
-Use `--strategies median validated` to evaluate training-validation selection, or choose factors with `--seeds`, `--mechanisms`, `--levels`, `--strategies`, and `--models`. Each output CSV gets a JSON manifest containing its input hash and configuration. The submitted research experiment is preserved in [paper/README.md](paper/README.md): it treated the ordinal wine rating as regression, which the dataset source permits. Its RMSE figures are historical regression results; they are **not** classification scores for the current project preset.
+Use `--strategies median validated` to evaluate training-validation selection, or choose factors with `--seeds`, `--mechanisms`, `--levels`, `--strategies`, and `--models`. Each output CSV gets a JSON manifest containing its input hash and configuration.
 
 The measured five-seed project grids and their audit manifests are in [benchmarks/README.md](benchmarks/README.md). These include the wine classification run and the energy run with categorical design codes.
 
